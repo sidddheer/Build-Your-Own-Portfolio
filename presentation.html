@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Architecture Masterclass</title>
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;700;900&family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* BASE SETUP */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #09090b;
+            color: #fff;
+            font-family: 'Urbanist', sans-serif;
+            overflow: hidden; 
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* PRESENTATION ENGINE */
+        .slide {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            position: absolute;
+            top: 0; left: 0;
+            padding: 5rem 4rem 6rem 4rem; 
+            background-image: radial-gradient(circle at 50% 0%, #18181b 0%, #000 70%);
+            overflow-y: auto; 
+        }
+        .slide.active { display: flex; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        /* NAVIGATION BAR */
+        .nav-hint-bar {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            background: #000;
+            border-top: 1px solid #27272a;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            color: #71717a;
+        }
+        .nav-controls { display: flex; gap: 15px; align-items: center; }
+        .key { background: #27272a; padding: 6px 15px; border-radius: 4px; color: #fff; font-weight: bold; cursor: pointer; transition: background 0.2s;}
+        .key:hover { background: #3f3f46; color: #06b6d4; }
+        .slide-counter { color: #06b6d4; font-weight: bold; font-size: 16px;}
+        .progress-bar { position: absolute; top: 0; left: 0; height: 2px; background: #06b6d4; transition: width 0.3s ease; }
+
+        /* TYPOGRAPHY */
+        h1 { font-size: 4.5rem; font-weight: 900; line-height: 1.1; margin-bottom: 1rem; letter-spacing: -2px; text-align: center; }
+        h1 span { color: #06b6d4; }
+        h2 { font-size: 3rem; font-weight: 700; margin-bottom: 1.5rem; color: #fff; width: 100%; border-bottom: 1px solid #27272a; padding-bottom: 1rem; text-align: left; }
+        h3 { font-size: 1.8rem; color: #fff; margin-bottom: 1rem; }
+        p { font-size: 1.25rem; line-height: 1.6; color: #a1a1aa; margin-bottom: 1.5rem; }
+        strong { color: #fff; }
+        .subtitle { font-family: 'Fira Code', monospace; color: #06b6d4; font-size: 1rem; margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 2px; width: 100%; text-align: left;}
+
+        /* LAYOUTS */
+        .container { max-width: 1400px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; height: 100%;}
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; width: 100%; align-items: center;}
+        
+        /* CODE BLOCKS */
+        .code-block {
+            background-color: #000;
+            border: 1px solid #27272a;
+            border-left: 4px solid #22c55e;
+            border-radius: 6px;
+            color: #d4d4d8;
+            font-family: 'Fira Code', monospace;
+            font-size: 1.1rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+            line-height: 1.5;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.8);
+            width: 100%;
+        }
+        .keyword { color: #c678dd; }
+        .function { color: #61afef; }
+        .string { color: #98c379; }
+        .comment { color: #5c6370; font-style: italic; }
+
+        /* BREAKDOWN CARDS & ANALOGIES */
+        .box { background: #18181b; border: 1px solid #27272a; padding: 2rem; border-radius: 8px; margin-bottom: 1.5rem; }
+        .box-cyan { border-top: 4px solid #06b6d4; }
+        .box-green { border-top: 4px solid #22c55e; }
+        .box-red { border-top: 4px solid #ef4444; }
+        .box-yellow { border-top: 4px solid #eab308; }
+
+        .analogy {
+            background: rgba(6, 182, 212, 0.05);
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            padding: 2rem;
+            border-radius: 8px;
+            position: relative;
+        }
+        .analogy::before {
+            content: 'THE ANALOGY';
+            position: absolute; top: -12px; left: 20px;
+            background: #06b6d4; color: #000;
+            font-family: 'Fira Code', monospace; font-weight: bold; font-size: 12px;
+            padding: 2px 10px; border-radius: 4px;
+        }
+        .analogy p { font-style: italic; color: #e4e4e7; margin-bottom: 0; font-size: 1.4rem; }
+
+        /* LEARNING RESOURCES LIST */
+        .resource-list { list-style: none; }
+        .resource-list li { margin-bottom: 1.5rem; padding-left: 3rem; position: relative; }
+        .resource-list i { position: absolute; left: 0; top: 5px; font-size: 1.5rem; color: #06b6d4; }
+        .resource-list strong { display: block; font-size: 1.4rem; margin-bottom: 0.2rem; color: #fff;}
+
+        /* INTERACTIVE WIDGETS */
+        .widget-header { display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 15px;}
+        .widget-stats { display: flex; gap: 30px; font-family: 'Fira Code', monospace; color: #a1a1aa; text-transform: uppercase; }
+        .widget-stat-box { display: flex; flex-direction: column; align-items: flex-end;}
+        .widget-stat-label { font-size: 12px; }
+        .widget-stat-value { color: #fff; font-size: 20px; font-weight: bold; }
+        
+        .widget-container {
+            width: 100%; height: 500px; background: #000; border: 1px solid #3f3f46;
+            border-radius: 8px; position: relative; overflow: hidden; display: flex; flex-direction: column;
+        }
+        .controls-panel {
+            background: #18181b; padding: 15px 20px; border-bottom: 1px solid #3f3f46;
+            display: flex; gap: 20px; align-items: center; z-index: 10;
+        }
+        .control-group { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+        .control-group label { font-family: 'Fira Code', monospace; font-size: 12px; color: #06b6d4; }
+        input[type="range"] { width: 100%; accent-color: #06b6d4; cursor: pointer; }
+        .slider-val { background: #27272a; padding: 5px 10px; border-radius: 6px; font-family: 'Fira Code', monospace; font-weight: bold; width: 60px; text-align: center; color: #fff;}
+
+        /* CSS Grid Specifics */
+        #css-grid-preview { flex: 1; position: relative; background-color: #000; }
+        .scanline {
+            position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: #06b6d4; box-shadow: 0 0 20px rgba(6, 182, 212, 1);
+            animation: scan 4s linear infinite;
+        }
+        @keyframes scan { 0% { top: -10%; } 100% { top: 110%; } }
+
+        /* Pulse Animation */
+        @keyframes customPulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.15); opacity: 0.6; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* SECTION TITLE Layout */
+        .section-title-layout { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; }
+        .section-number { font-family: 'Fira Code', monospace; font-size: 1.5rem; color: #06b6d4; border: 1px solid #06b6d4; border-radius: 50%; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; margin-bottom: 2rem;}
+        
+        /* Hide scrollbar internally but allow scrolling */
+        .slide::-webkit-scrollbar { width: 8px; }
+        .slide::-webkit-scrollbar-track { background: transparent; }
+        .slide::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <!-- ==========================================
+         INTRO SECTION (Slides 1-5)
+         ========================================== -->
+
+    <div class="slide active">
+        <div class="container" style="align-items: center; text-align: center;">
+            <div style="font-family: 'Fira Code', monospace; color: #06b6d4; letter-spacing: 4px; margin-bottom: 2rem;">// GUEST_LECTURE_PROTOCOL</div>
+            <h1>Beyond the Résumé:<br><span>Digital Architecture</span></h1>
+            <p style="font-size: 1.8rem; color: #d4d4d8; max-width: 900px;">Decoding the engineering, physics, and state machines behind a high-performance interactive portfolio.</p>
+            <div style="margin-top: 4rem; padding-top: 2rem; border-top: 1px solid #27272a;">
+                <p style="color: #fff; font-weight: 700; margin-bottom: 0.5rem; font-size: 1.5rem;">Presented by Siddhartha Dheer</p>
+                <p style="font-family: 'Fira Code', monospace; font-size: 1rem; color: #52525b; text-transform: uppercase;">M.S. Data Science | University at Buffalo</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The Need for Digital Proof</h2>
+            <div class="subtitle">// Why build a complex portfolio?</div>
+            <div class="grid-2">
+                <div>
+                    <p>A standard PDF résumé is merely a list of <strong>claimed</strong> competencies. In modern engineering, recruiters and hiring managers are looking for undeniable <strong>proof of execution</strong>.</p>
+                    <p>As Data Architects, our job is to translate complex, chaotic datasets into clear narratives. Building a system that visualizes your technical history proves you can do the same for a company's data.</p>
+                </div>
+                <div class="analogy">
+                    <p>"A résumé is your passport—it gets you in the door and proves you exist on paper. A portfolio is the actual scrapbook of your engineering adventures. It shows exactly how you navigated the terrain."</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The Paradigm Shift</h2>
+            <div class="subtitle">// Show, Don't Tell</div>
+            <div class="grid-2">
+                <div>
+                    <p>Writing "Machine Learning" as a bullet point on a résumé is expected. Everyone does it.</p>
+                    <p>Showing an interactive, scroll-driven visualization of a Silent Myocardial Infarction detection model is exceptional.</p>
+                </div>
+                <div class="code-block" style="border-color: #eab308;">
+<span class="comment">// The Old Way</span>
+<span class="keyword">const</span> cv = { skill: <span class="string">"Machine Learning"</span> };
+
+<span class="comment">// The Architectural Way</span>
+<span class="keyword">const</span> portfolio = { 
+  proof: <span class="function">buildInteractiveRiskModel</span>() 
+};
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The Stack Reality Check</h2>
+            <div class="subtitle">// Python vs. JavaScript</div>
+            <div class="grid-2">
+                <div>
+                    <div class="box box-cyan">
+                        <h3 style="color: #06b6d4;">The Irony</h3>
+                        <p style="margin-bottom: 0;">My core expertise is Data Science (Python). So why is this entire portfolio built in JavaScript/TypeScript using Next.js?</p>
+                    </div>
+                    <p>To build a highly interactive, 60-FPS user experience with 3D models and scroll physics, <strong>you must speak the browser's native language</strong>. Browsers do not run Python natively.</p>
+                </div>
+                <div class="analogy">
+                    <p>"Python (FastAPI, PyTorch) is the heavy engine block doing the complex data processing.<br><br>JavaScript (Next.js) is the dashboard, the steering wheel, and the glossy paint job. It's how the human actually interacts with the machine."</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The Engineering Mindset</h2>
+            <div class="subtitle">// Selecting the Right Tool</div>
+            <div class="grid-2">
+                <div>
+                    <p>A portfolio <strong>exhibits</strong> Python; it doesn't always have to <strong>be</strong> Python.</p>
+                    <p>We are engineers. We solve problems. We don't just worship languages. When the problem is "I need a blazing fast, interactive UI," the correct tool is a modern React framework.</p>
+                </div>
+                <div class="box box-green">
+                    <h3 style="color: #22c55e;">The Modern Two-Repo Stack</h3>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="margin-bottom: 1rem;"><strong style="color:#06b6d4;">1. my-data-api (FastAPI/Python):</strong> Runs models, queries databases, serves JSON.</li>
+                        <li><strong style="color:#06b6d4;">2. my-portfolio (Next.js/JS):</strong> Fetches the JSON and renders it beautifully.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         DEEP DIVE 1: ROUTING & LAYOUTS (Slides 6-11)
+         ========================================== -->
+
+    <div class="slide">
+        <div class="container section-title-layout">
+            <div class="section-number">01</div>
+            <h2 style="text-align: center; border: none; font-size: 4rem;">Routing & Layouts</h2>
+            <p style="font-size: 1.5rem; color: #a1a1aa;">The architectural floor plan of a Next.js application.</p>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'What': Next.js App Router</h2>
+            <div class="subtitle">// Files vs. Components</div>
+            <div class="grid-2">
+                <div>
+                    <p>Next.js completely separates the structure of your website from the tools you use to build it.</p>
+                    <div class="box box-cyan" style="padding: 1.5rem; margin-bottom: 1rem;">
+                        <h3 style="font-size: 1.2rem; color: #06b6d4; margin-bottom: 0.5rem;">1. File-Based Routing (app/)</h3>
+                        <p style="margin: 0; font-size: 1rem;">The folder structure strictly dictates your URLs. A file at <code>app/about/page.tsx</code> automatically becomes <code>yoursite.com/about</code>.</p>
+                    </div>
+                    <div class="box box-green" style="padding: 1.5rem; margin-bottom: 0;">
+                        <h3 style="font-size: 1.2rem; color: #22c55e; margin-bottom: 0.5rem;">2. Component Isolation (components/)</h3>
+                        <p style="margin: 0; font-size: 1rem;">This holds reusable UI furniture (Navbars, Buttons) that can be placed in any "room" without rebuilding them.</p>
+                    </div>
+                </div>
+                <div class="code-block" style="height: 100%;">
+<span class="comment">// The Directory Tree</span>
+my-portfolio/
+├── app/
+│   ├── about/
+│   │   └── page.tsx   <span class="comment">// -> /about</span>
+│   ├── process/
+│   │   └── page.tsx   <span class="comment">// -> /process</span>
+│   ├── layout.tsx     <span class="comment">// Global wrapper</span>
+│   └── page.tsx       <span class="comment">// -> / (Home)</span>
+├── components/
+│   ├── Navbar.tsx     <span class="comment">// Reusable UI</span>
+│   └── DataSculpture.tsx 
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'What': Root Layout</h2>
+            <div class="subtitle">// Code Review: app/layout.tsx</div>
+            <div class="grid-2">
+                <div>
+                    <p>This is the absolute bedrock of the frontend. It is the very first file that runs when someone hits your URL.</p>
+                    <p>It generates the standard HTML shell, loads global fonts, sets SEO metadata, and injects components that must exist everywhere (like your Navigation Bar and Custom Cursor).</p>
+                </div>
+                <div class="code-block">
+<span class="keyword">export default function</span> <span class="function">RootLayout</span>({ children }) {
+  <span class="keyword">return</span> (
+    <span class="function">&lt;html</span> <span class="keyword">lang=</span><span class="string">"en"</span><span class="function">&gt;</span>
+      <span class="function">&lt;body</span> <span class="keyword">className=</span><span class="string">"cursor-none bg-black text-white"</span><span class="function">&gt;</span>
+        
+        <span class="comment">{/* Persists on every page */}</span>
+        <span class="function">&lt;CustomCursor /&gt;</span>
+        <span class="function">&lt;Navbar /&gt;</span>
+        
+        <span class="comment">{/* The specific page content injected here */}</span>
+        {children}
+        
+      <span class="function">&lt;/body&gt;</span>
+    <span class="function">&lt;/html&gt;</span>
+  );
+}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'Why': The DRY Principle</h2>
+            <div class="subtitle">// Don't Repeat Yourself</div>
+            <div class="grid-2">
+                <div>
+                    <p>We place the <code>&lt;Navbar /&gt;</code> inside the layout so it persists across all page changes.</p>
+                    <p>Without a Root Layout, we would have to manually import and paste the Navbar code into every single page file. If you have 50 pages, changing one link in the Navbar would require editing 50 files. Here, we edit it once.</p>
+                </div>
+                <div class="box box-yellow">
+                    <h3 style="color: #eab308;">Uninterrupted Experience</h3>
+                    <p>Because the layout doesn't unmount on route changes, things like background music, 3D scenes, or custom cursor states remain perfectly uninterrupted while navigating the site.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The Analogy: Theater Stage</h2>
+            <div class="subtitle">// Understanding {children}</div>
+            <div class="grid-2">
+                <div class="analogy" style="height: 100%;">
+                    <p>"Think of layout.tsx as a physical theater.<br><br>The HTML tags are the concrete walls of the building. The Navbar is the permanent stage rigging and lighting. The <code>{children}</code> variable is the actual play happening on stage that night."</p>
+                </div>
+                <div>
+                    <p>The audience (the user) never leaves the building. The lights just dim, one play walks off stage, and the next one walks on.</p>
+                    <p>This is exactly how a Single Page Application (SPA) feels so much faster than traditional websites that reload the entire browser window.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>Learning Resources: Routing</h2>
+            <div class="subtitle">// Further Reading</div>
+            <ul class="resource-list">
+                <li><i class="fa-solid fa-book"></i> <strong>Official Documentation</strong> Read <code>nextjs.org/docs</code>. Focus specifically on the App Router and "Routing Fundamentals".</li>
+                <li><i class="fa-brands fa-youtube"></i> <strong>Fireship YouTube Channel</strong> Search "Fireship Next.js App Router Tutorial" for a brilliant, high-speed 100-second architectural breakdown.</li>
+                <li><i class="fa-solid fa-play"></i> <strong>Traversy Media</strong> Search "Traversy Media Next.js Crash Course" on YouTube for a comprehensive build-along project.</li>
+                <li><i class="fa-solid fa-terminal"></i> <strong>Practical Application</strong> Open your terminal, run <code>npx create-next-app@latest</code>, and physically experiment with creating folders to see routes generate automatically.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         DEEP DIVE 2: STATE MACHINES (Slides 12-17)
+         ========================================== -->
+
+    <div class="slide">
+        <div class="container section-title-layout">
+            <div class="section-number" style="color: #ef4444; border-color: #ef4444;">02</div>
+            <h2 style="text-align: center; border: none; font-size: 4rem;">State Machines</h2>
+            <p style="font-size: 1.5rem; color: #a1a1aa;">Structuring interaction and preventing chaotic UI overlaps.</p>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'What': The Breach Sequence</h2>
+            <div class="subtitle">// A Dynamic Reality</div>
+            <div class="grid-2">
+                <div>
+                    <p>On my homepage, scrolling to a specific depth triggers a massive UI shift. The standard layout is destroyed, alarms flash, and a hidden "Deep Storage" archive appears.</p>
+                    <p>This entire sequence is controlled seamlessly by a single string of text stored in React State, cycling on a timer.</p>
+                </div>
+                <div class="box box-red">
+                    <h3 style="color: #ef4444;">The Timeline</h3>
+                    <p style="font-family: monospace; color: #a1a1aa;">
+                        1. <span style="color:#22c55e;">'idle'</span> (Normal view)<br><br>
+                        2. <span style="color:#eab308;">'scanning'</span> (Warning flashes)<br><br>
+                        3. <span style="color:#ef4444;">'critical'</span> (Alarms accelerate)<br><br>
+                        4. <span style="color:#06b6d4;">'breached'</span> (Vault opens)
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'What': Code Review</h2>
+            <div class="subtitle">// Code Review: app/page.tsx</div>
+            <div class="grid-2">
+                <div>
+                    <p>The <code>status</code> variable is the absolute source of truth. As the user triggers events, we use <code>setStatus</code> to mutate the entire view simultaneously.</p>
+                    <p>Framer Motion's <code>AnimatePresence</code> listens to this state change and handles the complex fade-out/slide-in animations automatically.</p>
+                </div>
+                <div class="code-block">
+<span class="comment">// The single source of truth</span>
+<span class="keyword">const</span> [status, setStatus] = <span class="function">useState</span>(<span class="string">'idle'</span>);
+
+<span class="comment">// Triggered when user scrolls to the threshold</span>
+<span class="keyword">const</span> <span class="function">handleTrigger</span> = () => {
+  <span class="keyword">if</span> (status === <span class="string">'idle'</span>) {
+    <span class="function">setStatus</span>(<span class="string">'scanning'</span>);
+    <span class="function">setTimeout</span>(() => <span class="function">setStatus</span>(<span class="string">'critical'</span>), <span class="string">1500</span>);
+    <span class="function">setTimeout</span>(() => <span class="function">setStatus</span>(<span class="string">'breached'</span>), <span class="string">2200</span>);
+  }
+};
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'Why': Avoiding Boolean Hell</h2>
+            <div class="subtitle">// Structural Integrity</div>
+            <div class="grid-2">
+                <div>
+                    <p>Junior developers often attempt to build complex sequences using multiple true/false variables like <code>isScanning = true</code> and <code>isCritical = true</code>.</p>
+                    <p>What happens if a bug makes them <strong>both</strong> true at the same time? The UI attempts to render two conflicting realities and crashes.</p>
+                </div>
+                <div class="box box-green">
+                    <h3 style="color: #22c55e;">Predictable State Transitions</h3>
+                    <p>By using a single string as a <strong>State Machine</strong>, the application can only exist in one physical reality at a time. It is mathematically impossible to be 'idle' and 'breached' simultaneously.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The Analogy: Escape Room</h2>
+            <div class="subtitle">// Physical State</div>
+            <div class="grid-2">
+                <div class="analogy" style="height: 100%;">
+                    <p>"It's a Secret Escape Room.<br><br>You step on a pressure plate, the alarms go off, the lights shift to emergency red, and the walls physically drop away to reveal a hidden vault."</p>
+                </div>
+                <div>
+                    <p>The physical location didn't change, nor did you load into a new room.</p>
+                    <p>The <strong>State</strong> of the room shifted, which dictated exactly what props and furniture were visible and interactive to you at that exact moment.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>Learning Resources: State</h2>
+            <div class="subtitle">// Further Reading</div>
+            <ul class="resource-list">
+                <li><i class="fa-brands fa-react"></i> <strong>Official Documentation</strong> Read <code>react.dev/reference/react/useState</code> for the absolute fundamentals of component memory.</li>
+                <li><i class="fa-solid fa-code-branch"></i> <strong>Advanced Architecture</strong> Search "XState React" to understand how enterprise applications build complex, strict state machines.</li>
+                <li><i class="fa-brands fa-youtube"></i> <strong>Web Dev Simplified</strong> Search "Web Dev Simplified React State" on YouTube for highly visual, beginner-friendly examples.</li>
+                <li><i class="fa-solid fa-brain"></i> <strong>The Mental Model</strong> Always ask: "Can these two variables ever contradict each other?" If yes, combine them into a single string status.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         DEEP DIVE 3: 3D PHYSICS (Slides 18-24)
+         ========================================== -->
+
+    <div class="slide">
+        <div class="container section-title-layout">
+            <div class="section-number" style="color: #a855f7; border-color: #a855f7;">03</div>
+            <h2 style="text-align: center; border: none; font-size: 4rem;">3D Physics & GPU</h2>
+            <p style="font-size: 1.5rem; color: #a1a1aa;">Linear Interpolation, WebGL, and Direct GPU Access.</p>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'What': Particle Morphing</h2>
+            <div class="subtitle">// Web-Native 3D</div>
+            <div class="grid-2">
+                <div>
+                    <p>The background of the portfolio features thousands of discrete points. As you scroll, they seamlessly transform from a chaotic rectangular cloud into a perfect 3D sphere.</p>
+                    <p>This is achieved by calculating two distinct mathematical coordinates for every single dot, and interpolating the distance between them based on your scroll wheel.</p>
+                </div>
+                <div class="box box-cyan" style="border-top-color: #a855f7;">
+                    <h3 style="color: #a855f7;">React Three Fiber</h3>
+                    <p>Raw Three.js is incredibly verbose. R3F bridges the gap, allowing us to write complex WebGL rendering logic as standard declarative React components, unlocking massive potential.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'What': Code Review</h2>
+            <div class="subtitle">// Code Review: components/DataSculpture.tsx</div>
+            <div class="grid-2">
+                <div>
+                    <p>Inside the <code>useFrame</code> hook, we execute logic 60 times every second.</p>
+                    <p>We use <code>THREE.MathUtils.lerp()</code> to mathematically calculate exactly where each point should be based on the user's current scroll depth.</p>
+                </div>
+                <div class="code-block">
+<span class="comment">// Executing 60 times a second</span>
+<span class="function">useFrame</span>(() => {
+  <span class="keyword">for</span> (<span class="keyword">let</span> i = 0; i < count; i++) {
+    <span class="comment">// Math.lerp(Start, End, Progress)</span>
+    <span class="keyword">let</span> x = THREE.MathUtils.<span class="function">lerp</span>(
+      cloudPos[i], 
+      spherePos[i], 
+      scrollProgress 
+    );
+    currentPos[i] = x;
+  }
+  <span class="comment">// Dispatch directly to GPU</span>
+  positionsAttribute.needsUpdate = <span class="keyword">true</span>;
+});
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'Why': Bypassing React</h2>
+            <div class="subtitle">// The DOM Limits</div>
+            <div class="grid-2">
+                <div>
+                    <p>React's rendering engine (<code>useState</code>) is built for updating text and buttons, not physics.</p>
+                    <p>If we used React to update 4,000 coordinates 60 times a second, it would attempt 720,000 DOM reconciliations per second and crash the browser instantly.</p>
+                </div>
+                <div class="box box-green">
+                    <h3 style="color: #22c55e;">Direct GPU Access</h3>
+                    <p>We bypass React entirely. We allocate a raw block of memory (<code>Float32Array</code>), mutate the numbers directly with a For Loop, and feed them straight to the GPU via WebGL.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The Analogy: Marching Band</h2>
+            <div class="subtitle">// Linear Interpolation (LERP)</div>
+            <div class="grid-2">
+                <div class="analogy" style="height: 100%;">
+                    <p>"Imagine 4,000 marching band members scattered completely randomly on a football field. The director hands every single person a slip of paper with a specific coordinate to form a giant circle."</p>
+                </div>
+                <div>
+                    <p>When the whistle blows, everyone walks in a perfectly straight line toward their destination.</p>
+                    <p>If you pause time exactly halfway through, LERP is the math equation that calculates exactly where each person is standing at 50% of their journey.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide" id="lerp-demo-slide">
+        <div class="container">
+            <div class="widget-header" style="margin-bottom: 0;">
+                <h2 style="margin: 0; font-size: 32px; border: none; padding: 0;">Live Demo: LERP Visualization</h2>
+                <div class="widget-stats">
+                    <div class="widget-stat-box"><div class="widget-stat-label">PARTICLES</div><div class="widget-stat-value">2000</div></div>
+                    <div class="widget-stat-box"><div class="widget-stat-label">INTERPOLATION</div><div id="lerp-stat-val" class="widget-stat-value">0%</div></div>
+                    <div class="widget-stat-box"><div class="widget-stat-label">TARGET STATE</div><div id="lerp-state-val" class="widget-stat-value" style="color:#06b6d4;">Cloud</div></div>
+                </div>
+            </div>
+            <p style="font-size: 1.1rem; margin-bottom: 0;">Adjust the scroll progress slider to execute the calculation across 2,000 particles. Click and drag to rotate the camera.</p>
+            <div class="widget-container" style="height: 480px; margin-top: 1rem;">
+                <div class="controls-panel">
+                    <div class="control-group">
+                        <label>SCROLL PROGRESS (LERP t-value)</label>
+                        <div style="display: flex; gap: 15px; width: 100%;">
+                            <input type="range" id="lerp-slider" min="0" max="1" step="0.01" value="0">
+                            <div class="slider-val" id="lerp-slider-val">0.00</div>
+                        </div>
+                    </div>
+                    <div class="control-group" style="flex: 0.3;">
+                        <button id="reset-cam-btn" class="btn-action" style="margin-top: 15px;">Reset Camera</button>
+                    </div>
+                </div>
+                <!-- Three.js Canvas mounts here -->
+                <div id="three-canvas-container" style="flex:1; width:100%; height: 100%; cursor: grab; background:#000; position: relative;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>Learning Resources: 3D Math</h2>
+            <div class="subtitle">// Further Reading</div>
+            <ul class="resource-list">
+                <li><i class="fa-solid fa-graduation-cap"></i> <strong>The Ultimate Course</strong> "Three.js Journey" by Bruno Simon (<code>threejs-journey.com</code>). It is the undisputed gold standard for learning 3D web physics.</li>
+                <li><i class="fa-solid fa-book"></i> <strong>Official Documentation</strong> Read <code>docs.pmnd.rs/react-three-fiber</code> for integrating WebGL with React correctly.</li>
+                <li><i class="fa-brands fa-youtube"></i> <strong>Visual Concept</strong> Search "Linear Interpolation Explained Visually" on YouTube to see the math in action.</li>
+                <li><i class="fa-solid fa-calculator"></i> <strong>Math Review</strong> Brush up on basic Sine and Cosine formulas for spherical coordinate generation.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         DEEP DIVE 4: GLITCH TEXT & MEMORY (Slides 25-30)
+         ========================================== -->
+
+    <div class="slide">
+        <div class="container section-title-layout">
+            <div class="section-number" style="color: #eab308; border-color: #eab308;">04</div>
+            <h2 style="text-align: center; border: none; font-size: 4rem;">Memory Management</h2>
+            <p style="font-size: 1.5rem; color: #a1a1aa;">JavaScript Timers and the Glitch Text Effect</p>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'What': Interactive Decryption</h2>
+            <div class="subtitle">// The Scramble Effect</div>
+            <div class="grid-2">
+                <div>
+                    <p>We built a custom React component that triggers when your mouse hovers over it (<code>onMouseEnter</code>).</p>
+                    <p>It instantly replaces the standard text with random symbols, then uses division mathematics to resolve the correct letters from left to right over a set number of frames.</p>
+                </div>
+                <div class="box box-cyan" style="border-top-color: #eab308;">
+                    <h3 style="color: #eab308;">Left-to-Right Locking</h3>
+                    <p>We divide the position counter to force symbols to stay visible just long enough for the human eye to perceive the "glitch" before locking in the true character.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'What': Code Review</h2>
+            <div class="subtitle">// Code Review: components/GlitchText.tsx</div>
+            <div class="grid-2">
+                <div>
+                    <p>Inside the scramble function, we set an interval to run every 50 milliseconds.</p>
+                    <p>But the most crucial line of code is at the very top: Destroying the old interval.</p>
+                </div>
+                <div class="code-block">
+<span class="keyword">const</span> scramble = () => {
+    <span class="comment">// 1. Kill the old timer before starting a new one!</span>
+    <span class="keyword">if</span> (intervalRef.current) {
+      <span class="function">clearInterval</span>(intervalRef.current);
+    }
+
+    <span class="comment">// 2. Start a new loop running every 50ms</span>
+    intervalRef.current = <span class="function">setInterval</span>(() => {
+        <span class="comment">// Math.random() character replacement logic...</span>
+    }, <span class="string">50</span>);
+};
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'Why': Memory Leaks</h2>
+            <div class="subtitle">// Preventing Browser Crashes</div>
+            <div class="grid-2">
+                <div>
+                    <h3 style="color: #ef4444;">The Overlap Danger</h3>
+                    <p>If a user wiggles their mouse rapidly over the text, it triggers the hover event 20 times a second.</p>
+                    <p>This spawns 20 separate <code>setInterval</code> infinite loops fighting to change the same text simultaneously, which will quickly crash the browser tab.</p>
+                </div>
+                <div class="box box-green">
+                    <h3 style="color: #22c55e;">The Kill Switch</h3>
+                    <p>We use <code>useRef</code> to safely store the ID of the active loop across renders without causing UI updates. We <strong>must</strong> call <code>clearInterval</code> to destroy the old loop before starting a new one.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The Analogy: Train Station</h2>
+            <div class="subtitle">// The Flip-Board</div>
+            <div class="grid-2">
+                <div class="analogy" style="height: 100%;">
+                    <p>"Think of this component like the mechanical departure boards at an old train station. When the schedule updates, the board doesn't instantly show the new word. Every block starts spinning rapidly through the alphabet."</p>
+                </div>
+                <div>
+                    <p>The <code>setInterval</code> loop is the motor spinning the blocks wildly every 50 milliseconds.</p>
+                    <p>The <code>pos</code> variable in our math logic is the mechanic walking from left to right, stopping the blocks one by one until the final word is locked in and revealed.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>Learning Resources: JS Timers</h2>
+            <div class="subtitle">// Further Reading</div>
+            <ul class="resource-list">
+                <li><i class="fa-solid fa-clock"></i> <strong>Official Documentation</strong> Read MDN Web Docs on <code>setInterval</code> and <code>clearInterval</code>.</li>
+                <li><i class="fa-brands fa-youtube"></i> <strong>Essential Viewing</strong> Search "Philip Roberts What the heck is the event loop anyway?" on YouTube. This is mandatory viewing for any JavaScript engineer.</li>
+                <li><i class="fa-brands fa-react"></i> <strong>React Concepts</strong> Read about <code>useRef</code> in the React docs to understand persisting mutable values without forcing a component re-render.</li>
+                <li><i class="fa-solid fa-shield-halved"></i> <strong>Best Practice</strong> Always clean up your event listeners and active timers in React <code>useEffect</code> return functions.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         DEEP DIVE 5: HIGH PERFORMANCE CSS (Slides 31-35)
+         ========================================== -->
+
+    <div class="slide">
+        <div class="container section-title-layout">
+            <div class="section-number" style="color: #f97316; border-color: #f97316;">05</div>
+            <h2 style="text-align: center; border: none; font-size: 4rem;">High-Performance CSS</h2>
+            <p style="font-size: 1.5rem; color: #a1a1aa;">Mathematical Backgrounds and Scanlines.</p>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'What': Mathematical Rendering</h2>
+            <div class="subtitle">// The Jarvis Grid</div>
+            <div class="grid-2">
+                <div>
+                    <p>The high-tech, glowing "Jarvis" grid background in the About section does <strong>not</strong> use a <code>.png</code> or <code>.jpg</code> image file.</p>
+                    <p>It is entirely generated by the browser's CSS engine using pure math. We use <code>linear-gradient</code> to draw intersecting lines at exact pixel intervals.</p>
+                </div>
+                <div class="code-block" style="border-color: #f97316;">
+<span class="keyword">background-image</span>: 
+  linear-gradient(
+    rgba(6,182,212,0.1) 1px, 
+    transparent 1px
+  ), 
+  linear-gradient(
+    90deg, 
+    rgba(6,182,212,0.1) 1px, 
+    transparent 1px
+  );
+<span class="keyword">background-size</span>: 40px 40px;
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'Why': Absolute Optimization</h2>
+            <div class="subtitle">// Infinite Scaling</div>
+            <div class="grid-2">
+                <div>
+                    <h3 style="color: #22c55e;">Zero Network Load</h3>
+                    <p>Images are heavy and require the browser to download files over the network. CSS math renders instantly, dramatically increasing our Lighthouse performance scores.</p>
+                </div>
+                <div class="box box-cyan">
+                    <h3 style="color: #06b6d4;">Perfect Resolution</h3>
+                    <p>A static image blurs and stretches on a large 4K monitor. Because this grid is math-based, the browser perfectly redraws the 40x40 pixel squares infinitely, maintaining absolute visual crispness regardless of screen size.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The Analogy: Graph Paper</h2>
+            <div class="subtitle">// Robots vs. Photos</div>
+            <div class="grid-2">
+                <div class="analogy" style="height: 100%;">
+                    <p>"Using an image is like taking a photo of graph paper and stretching it over a billboard. It gets blurry.<br><br>Using CSS linear-gradient is like giving a robot a cyan marker and a ruler. It draws perfect lines forever, no matter how big the screen gets."</p>
+                </div>
+                <div>
+                    <p>Because it's code, we can also easily overlay dynamic elements like the glowing radar scanline that interacts directly with the mathematical grid.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <div class="widget-header" style="margin-bottom: 0;">
+                <h2 style="margin: 0; font-size: 32px; border: none; padding: 0;">Live Demo: Procedural CSS</h2>
+            </div>
+            <p style="font-size: 1.1rem; margin-bottom: 0;">Adjust the parameters to see how the browser instantly recalculates the CSS rendering engine without loading new images.</p>
+            <div class="widget-container" style="height: 480px; margin-top: 1rem;">
+                <div class="controls-panel">
+                    <div class="control-group">
+                        <label>GRID SIZE (px)</label>
+                        <input type="range" id="gridSize" min="10" max="100" value="40">
+                    </div>
+                    <div class="control-group">
+                        <label>LINE OPACITY</label>
+                        <input type="range" id="gridOpacity" min="0.01" max="0.5" step="0.01" value="0.1">
+                    </div>
+                    <div class="control-group">
+                        <label>SCANLINE SPEED</label>
+                        <input type="range" id="scanSpeed" min="1" max="10" value="4" dir="rtl">
+                    </div>
+                </div>
+                <div id="css-grid-preview">
+                    <div class="scanline" id="dynamic-scanline"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         DEEP DIVE 6: SCROLL PHYSICS (Slides 36-40)
+         ========================================== -->
+
+    <div class="slide">
+        <div class="container section-title-layout">
+            <div class="section-number" style="color: #ec4899; border-color: #ec4899;">06</div>
+            <h2 style="text-align: center; border: none; font-size: 4rem;">Scroll Physics</h2>
+            <p style="font-size: 1.5rem; color: #a1a1aa;">Framer Motion: Thermometers vs. Tripwires.</p>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'What': Off-Main-Thread</h2>
+            <div class="subtitle">// Eradicating Jank</div>
+            <div class="grid-2">
+                <div>
+                    <p>Standard React <code>window.addEventListener('scroll')</code> fires thousands of times as you scroll down a page, causing severe UI lag (jank).</p>
+                    <p>We use the <strong>Framer Motion</strong> library to compute physics-based scroll intersections natively off the main thread, ensuring buttery-smooth 60 FPS animations.</p>
+                </div>
+                <div class="code-block" style="border-color: #ec4899;">
+<span class="comment">// 1. Continuous</span>
+<span class="keyword">const</span> { scrollYProgress } = <span class="function">useScroll</span>();
+<span class="keyword">const</span> scaleY = <span class="function">useSpring</span>(scrollYProgress, { stiffness: <span class="string">100</span> });
+
+<span class="comment">// 2. Intersection</span>
+<span class="function">&lt;motion.div</span> 
+  <span class="keyword">whileInView=</span><span class="string">{{ opacity: 1 }}</span>
+  <span class="keyword">onViewportEnter=</span><span class="string">{() => setIsActive(true)}</span>
+<span class="function">/&gt;</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>The 'Why': Two Animation Types</h2>
+            <div class="subtitle">// Thermometers vs. Tripwires</div>
+            <div class="grid-2">
+                <div class="box box-cyan" style="padding: 2rem;">
+                    <h3 style="color: #06b6d4; font-size: 24px;">1. Continuous (Thermometers)</h3>
+                    <p>Powered by <code>useScroll</code>. Bound mathematically to the exact pixel of your scroll wheel. The central glowing spine grows and shrinks precisely as you scroll up and down.</p>
+                </div>
+                <div class="box box-red" style="padding: 2rem;">
+                    <h3 style="color: #ef4444; font-size: 24px;">2. Intersection (Tripwires)</h3>
+                    <p>Powered by <code>whileInView</code>. Waits patiently until an element crosses a viewport threshold, then fires a distinct trigger event. Used for the expanding project cards.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <div class="widget-header" style="margin-bottom: 0;">
+                <h2 style="margin: 0; font-size: 32px; border: none; padding: 0;">Live Demo: Intersection Observer</h2>
+                <div class="widget-stats">
+                    <div class="widget-stat-box"><div class="widget-stat-label">INTERSECTION</div><div id="io-percent" class="widget-stat-value">0%</div></div>
+                    <div class="widget-stat-box"><div class="widget-stat-label">TRIGGER</div><div id="io-status" class="widget-stat-value">WAITING</div></div>
+                    <div class="widget-stat-box"><div class="widget-stat-label">SCROLL Y</div><div id="io-scroll" class="widget-stat-value">0px</div></div>
+                </div>
+            </div>
+            <p style="font-size: 1.1rem; margin-bottom: 0;">Drag up inside the grey box to scroll the target toward the tripwire threshold.</p>
+            <div class="widget-container" style="height: 480px; margin-top: 1rem;">
+                <div style="flex: 1; background: #121212; position: relative;">
+                    <!-- Scrollable Area -->
+                    <div id="tripwire-scroll-area" style="overflow-y: auto; height: 100%; width: 100%;">
+                        <div style="height: 1500px; padding-top: 500px; display: flex; flex-direction: column; align-items: center; gap: 80px;">
+                            <div style="width: 80%; height: 150px; background: #1f1f22; border-radius: 8px;"></div>
+                            
+                            <!-- The Target Element -->
+                            <div id="tripwire-target" style="width: 350px; height: 250px; background: #2c2d3a; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: all 0.3s; position: relative; z-index: 5;">
+                                <i class="fa-solid fa-arrow-pointer" style="font-size: 40px; margin-bottom: 15px; color: #fff;"></i>
+                                <span style="font-weight: bold; font-size: 18px; color: #fff;">TARGET ELEMENT</span>
+                            </div>
+                            
+                            <div style="width: 80%; height: 150px; background: #1f1f22; border-radius: 8px;"></div>
+                        </div>
+                    </div>
+                    <!-- The Tripwire Line -->
+                    <div id="tripwire-line" style="position: absolute; top: 70%; left: 0; width: 100%; border-top: 2px dashed #fca5a5; pointer-events: none; z-index: 10;">
+                        <div style="position: absolute; left: 20px; top: -15px; background: #000; border: 1px solid #fca5a5; color: #fca5a5; padding: 4px 15px; border-radius: 20px; font-family: monospace; font-size: 14px; font-weight: bold;">TRIPWIRE: 70%</div>
+                    </div>
+                </div>
+                <!-- Controls -->
+                <div class="controls-panel">
+                    <div class="control-group" style="flex-direction: row; align-items: center;">
+                        <label style="margin-right: 20px;">Intersection Threshold (Tripwire Y-Pos)</label>
+                        <div style="display: flex; gap: 15px; width: 100%; align-items: center;">
+                            <input type="range" id="tripwire-slider" min="0.1" max="0.9" step="0.05" value="0.7">
+                            <div id="tripwire-slider-val" class="slider-val">0.70</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>Learning Resources: Physics</h2>
+            <div class="subtitle">// Further Reading</div>
+            <ul class="resource-list">
+                <li><i class="fa-solid fa-book"></i> <strong>Official Documentation</strong> Read <code>framer.com/motion</code>. Focus deeply on the <code>useScroll</code> and <code>whileInView</code> API.</li>
+                <li><i class="fa-brands fa-youtube"></i> <strong>Visual Implementation</strong> Search "Sam Selikoff Framer Motion animations" on YouTube for highly practical UI examples.</li>
+                <li><i class="fa-solid fa-atom"></i> <strong>Browser API Concepts</strong> Understand the native "Intersection Observer API" on MDN to know exactly what Framer is doing under the hood.</li>
+                <li><i class="fa-solid fa-weight-hanging"></i> <strong>Spring Physics</strong> Experiment with <code>useSpring</code> damping and stiffness variables to make UI feel organic, not robotic.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         PART 3: BUILD YOUR OWN (Slides 41-45)
+         ========================================== -->
+
+    <div class="slide">
+        <div class="container section-title-layout">
+            <div class="section-number" style="color: #22c55e; border-color: #22c55e;">07</div>
+            <h2 style="text-align: center; border: none; font-size: 4rem;">The Blueprint</h2>
+            <p style="font-size: 1.5rem; color: #a1a1aa;">A 4-step framework to engineer and deploy your own architecture.</p>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>Step 1 &amp; 2: Strategy &amp; Data</h2>
+            <div class="subtitle">// Strategy before Code</div>
+            <div class="grid-2">
+                <div class="box box-cyan">
+                    <h3 style="color: #fff;">1. Define Your Narrative</h3>
+                    <p>Are you a Data Engineer? A Quant Analyst? A Frontend Dev? <strong>Pick a lane.</strong> If you try to appeal to everyone, your portfolio will look like a cluttered mess.</p>
+                </div>
+                <div class="box box-green">
+                    <h3 style="color: #fff;">2. Curate The Data</h3>
+                    <p>Write your <code>PROJECT_DATA</code> object array first. Collect your summaries, tools, and outcomes. The data must dictate the layout, not vice-versa.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>Step 3: Bootstrap The Stack</h2>
+            <div class="subtitle">// The 60-Second Setup</div>
+            <div class="grid-2">
+                <div>
+                    <p>I recommend Next.js + Tailwind CSS. Open your terminal and run this to get a fully configured, locally hosted environment running in under 60 seconds.</p>
+                </div>
+                <div class="code-block" style="margin-bottom: 0;">
+<span class="comment"># 1. Initialize the framework</span>
+<span class="keyword">npx</span> create-next-app@latest my-portfolio
+<span class="keyword">cd</span> my-portfolio
+
+<span class="comment"># 2. Install animation libraries</span>
+<span class="keyword">npm</span> install framer-motion lucide-react
+
+<span class="comment"># 3. Start the local server</span>
+<span class="keyword">npm</span> run dev
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container">
+            <h2>Step 4: Version Control &amp; CI/CD</h2>
+            <div class="subtitle">// Building in Public</div>
+            <div class="grid-2">
+                <div>
+                    <h3>GitHub is Mandatory</h3>
+                    <p>Your local machine is not permanent. <strong>Git</strong> saves snapshots of your architecture; <strong>GitHub</strong> publishes them to the world.</p>
+                    <p>If your code isn't pushed to a public repository, technical recruiters assume it doesn't exist.</p>
+                </div>
+                <div class="analogy">
+                    <p>"Connect your GitHub repository to a hosting platform like Vercel.<br><br>Every time you type <code>git push</code>, the server automatically builds and deploys your updates live to the internet in seconds. No manual server management required."</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+            <h1 style="font-size: 6rem; color: #22c55e; margin-bottom: 0;">README.md</h1>
+            <h2 style="border: none; text-align: center; margin-bottom: 2rem;">Never ship an engine without a manual.</h2>
+            
+            <p style="max-width: 800px; text-align: center; font-size: 1.3rem; margin-bottom: 3rem;">Your README file is the absolute first thing another engineer sees. It is the handshake between your code and the user. Poor documentation is an immediate red flag signaling poor technical discipline.</p>
+            
+            <div style="background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.3); padding: 2rem; border-radius: 8px; text-align: center;">
+                <p style="font-family: 'Fira Code', monospace; color: #06b6d4; letter-spacing: 2px; margin-bottom: 1rem;">[ SYSTEM_ONLINE: INITIATING Q&amp;A PROTOCOL ]</p>
+                <h3 style="color: #fff; font-size: 2.5rem; margin: 0;">Go build something.</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVIGATION BAR -->
+    <div class="nav-hint-bar">
+        <div class="progress-bar" id="progress-bar" style="width: 0%;"></div>
+        <div class="nav-controls">
+            <span>Use keys or click:</span>
+            <span class="key" onclick="prevSlide(event)">←</span>
+            <span class="key" onclick="nextSlide(event)">→</span>
+            <span class="key" onclick="nextSlide(event)">SPACE</span>
+        </div>
+        <div class="slide-counter">Slide <span id="current-slide-num">1</span> / <span id="total-slides-num">44</span></div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // Custom Pulse Keyframe for Tripwire target
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = `
+            @keyframes customPulse {
+                0% { transform: scale(1); opacity: 1; }
+                50% { transform: scale(1.15); opacity: 0.6; }
+                100% { transform: scale(1); opacity: 1; }
+            }
+        `;
+        document.head.appendChild(styleSheet);
+
+        // --- 1. PRESENTATION ENGINE ---
+        const slides = document.querySelectorAll('.slide');
+        const counterEl = document.getElementById('current-slide-num');
+        const totalEl = document.getElementById('total-slides-num');
+        const progressBar = document.getElementById('progress-bar');
+        let currentSlide = 0;
+        
+        totalEl.innerText = slides.length;
+
+        function showSlide(index) {
+            slides.forEach((slide, i) => {
+                slide.classList.remove('active');
+                if(i === index) slide.classList.add('active');
+            });
+            counterEl.innerText = index + 1;
+            progressBar.style.width = `${((index + 1) / slides.length) * 100}%`;
+            
+            // Dispatch event so interactive widgets know to resize themselves if they just became visible
+            document.dispatchEvent(new Event('slideChanged'));
+        }
+
+        function nextSlide(e) {
+            if(e) e.stopPropagation();
+            currentSlide = Math.min(currentSlide + 1, slides.length - 1);
+            showSlide(currentSlide);
+        }
+        function prevSlide(e) {
+            if(e) e.stopPropagation();
+            currentSlide = Math.max(currentSlide - 1, 0);
+            showSlide(currentSlide);
+        }
+
+        // Keyboard Navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                nextSlide();
+            }
+            else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevSlide();
+            }
+        });
+
+        // Click Navigation (Clicking background advances slide)
+        document.addEventListener('click', (e) => {
+            // Don't advance if clicking on controls or interactive areas
+            if (e.target.tagName !== 'BUTTON' && 
+                e.target.tagName !== 'INPUT' && 
+                !e.target.closest('.controls-panel') && 
+                !e.target.closest('.nav-hint-bar') &&
+                !e.target.closest('.widget-container')) {
+                nextSlide();
+            }
+        });
+
+
+        // --- 2. CSS GRID LOGIC ---
+        const cssPreview = document.getElementById('css-grid-preview');
+        const gSizeInput = document.getElementById('gridSize');
+        const gOpacInput = document.getElementById('gridOpacity');
+        const scanSpeedInput = document.getElementById('scanSpeed');
+        const dynamicScanline = document.getElementById('dynamic-scanline');
+
+        function updateGrid() {
+            if(!cssPreview) return;
+            const size = gSizeInput.value;
+            const opac = gOpacInput.value;
+            const speed = scanSpeedInput.value;
+            const colorStr = `rgba(6,182,212,${opac})`;
+            
+            cssPreview.style.backgroundImage = `linear-gradient(${colorStr} 1px, transparent 1px), linear-gradient(90deg, ${colorStr} 1px, transparent 1px)`;
+            cssPreview.style.backgroundSize = `${size}px ${size}px`;
+            if (dynamicScanline) dynamicScanline.style.animationDuration = `${speed}s`;
+        }
+        
+        if(gSizeInput) {
+            gSizeInput.addEventListener('input', updateGrid);
+            gOpacInput.addEventListener('input', updateGrid);
+            scanSpeedInput.addEventListener('input', updateGrid);
+            updateGrid(); 
+        }
+
+        // --- 3. THREE.JS LERP LOGIC ---
+        let renderer, camera, scene, particles;
+        const container = document.getElementById('three-canvas-container');
+
+        // Robust resizer that we explicitly call instead of relying on Sandbox-breaking Observers
+        function resizeThreeCanvas() {
+            if (!container || !camera || !renderer) return;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            if (width > 0 && height > 0) {
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height, false);
+            }
+        }
+
+        function initThreeJS() {
+            const slider = document.getElementById('lerp-slider');
+            const valDisplay = document.getElementById('lerp-slider-val');
+            const stateDisplay = document.getElementById('lerp-state-val');
+            const interpVal = document.getElementById('lerp-stat-val');
+            
+            if(!container) return;
+            
+            // If Three.js hasn't loaded yet from the CDN, try again in 100ms
+            if(!window.THREE) {
+                setTimeout(initThreeJS, 100);
+                return;
+            }
+
+            container.innerHTML = ''; // Ensure clean slate
+            
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+            camera.position.z = 15;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); 
+            
+            renderer.domElement.style.width = '100%';
+            renderer.domElement.style.height = '100%';
+            container.appendChild(renderer.domElement);
+
+            const particleCount = 2000;
+            const geometry = new THREE.BufferGeometry();
+            
+            const posA = new Float32Array(particleCount * 3); 
+            const posB = new Float32Array(particleCount * 3); 
+            const currentPos = new Float32Array(particleCount * 3);
+
+            for(let i=0; i < particleCount; i++) {
+                // A: Cloud
+                posA[i*3] = (Math.random() - 0.5) * 30;
+                posA[i*3+1] = (Math.random() - 0.5) * 20;
+                posA[i*3+2] = (Math.random() - 0.5) * 15;
+
+                // B: Sphere
+                const u = Math.random();
+                const v = Math.random();
+                const theta = 2 * Math.PI * u;
+                const phi = Math.acos(2 * v - 1);
+                const r = 7 * Math.cbrt(Math.random()); 
+                
+                posB[i*3] = r * Math.sin(phi) * Math.cos(theta);
+                posB[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+                posB[i*3+2] = r * Math.cos(phi);
+
+                currentPos[i*3] = posA[i*3];
+                currentPos[i*3+1] = posA[i*3+1];
+                currentPos[i*3+2] = posA[i*3+2];
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(currentPos, 3));
+            
+            const material = new THREE.PointsMaterial({
+                color: 0x06b6d4, 
+                size: 0.12,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            let isDragging = false;
+            let previousMousePosition = { x: 0, y: 0 };
+            
+            container.addEventListener('mousedown', () => { isDragging = true; });
+            document.addEventListener('mouseup', () => { isDragging = false; });
+            document.addEventListener('mouseleave', () => { isDragging = false; });
+            document.addEventListener('mousemove', (e) => {
+                if(isDragging) {
+                    const deltaMove = { x: e.offsetX - previousMousePosition.x, y: e.offsetY - previousMousePosition.y };
+                    particles.rotation.y += deltaMove.x * 0.01;
+                    particles.rotation.x += deltaMove.y * 0.01;
+                }
+                previousMousePosition = { x: e.offsetX, y: e.offsetY };
+            });
+
+            slider.addEventListener('input', (e) => {
+                const t = parseFloat(e.target.value);
+                valDisplay.innerText = t.toFixed(2);
+                interpVal.innerText = Math.round(t * 100) + '%';
+                
+                if (t === 0) { stateDisplay.innerText = 'Cloud'; stateDisplay.style.color = '#06b6d4'; }
+                else if (t === 1) { stateDisplay.innerText = 'Sphere'; stateDisplay.style.color = '#22c55e'; }
+                else { stateDisplay.innerText = 'Morphing'; stateDisplay.style.color = '#a1a1aa'; }
+
+                const positions = geometry.attributes.position.array;
+                for(let i=0; i < particleCount * 3; i++) {
+                    positions[i] = posA[i] + (posB[i] - posA[i]) * t;
+                }
+                geometry.attributes.position.needsUpdate = true;
+                
+                const c1 = new THREE.Color(0x06b6d4);
+                const c2 = new THREE.Color(0x22c55e);
+                material.color = c1.lerp(c2, t);
+            });
+
+            document.getElementById('reset-cam-btn').addEventListener('click', (e) => {
+                e.stopPropagation(); // prevent slide advance
+                particles.rotation.set(0,0,0);
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if(!isDragging) particles.rotation.y += 0.002;
+                renderer.render(scene, camera);
+            }
+            animate();
+            
+            // Initial forced resize
+            setTimeout(resizeThreeCanvas, 100);
+        }
+
+        // --- 4. TRIPWIRE LOGIC ---
+        const scrollArea = document.getElementById('tripwire-scroll-area');
+        
+        function initTripwireWidget() {
+            const targetEl = document.getElementById('tripwire-target');
+            const tripwireLine = document.getElementById('tripwire-line');
+            const slider = document.getElementById('tripwire-slider');
+            const sliderVal = document.getElementById('tripwire-slider-val');
+            
+            const statPercent = document.getElementById('io-percent');
+            const statStatus = document.getElementById('io-status');
+            const statScroll = document.getElementById('io-scroll');
+            
+            if(!scrollArea) return;
+
+            scrollArea.scrollTop = 0; // Reset scroll on init
+
+            function checkIntersection() {
+                if (scrollArea.offsetWidth === 0) return; // slide is hidden
+                
+                const areaRect = scrollArea.getBoundingClientRect();
+                const targetRect = targetEl.getBoundingClientRect();
+                
+                const threshold = parseFloat(slider.value);
+                const tripwireY = areaRect.top + (areaRect.height * threshold);
+                
+                tripwireLine.style.top = (threshold * 100) + '%';
+                tripwireLine.querySelector('div').innerText = `TRIPWIRE: ${Math.round(threshold*100)}%`;
+                statScroll.innerText = scrollArea.scrollTop + 'px';
+
+                if (targetRect.top <= tripwireY && targetRect.bottom >= tripwireY) {
+                    const overlap = tripwireY - targetRect.top;
+                    const percent = Math.round((overlap / targetRect.height) * 100);
+                    statPercent.innerText = percent + '%';
+                    
+                    statStatus.innerText = 'ACTIVE';
+                    statStatus.style.color = '#ef4444'; 
+                    
+                    targetEl.style.background = '#fca5a5';
+                    targetEl.style.boxShadow = '0 0 30px rgba(252, 165, 165, 0.4)';
+                    targetEl.innerHTML = '<i class="fa-solid fa-tower-broadcast" style="font-size: 40px; margin-bottom: 15px; color: #000; animation: customPulse 1.5s infinite;"></i><span style="font-weight: bold; font-size: 18px; color: #000;">TRIPWIRE ACTIVATED</span>';
+                    
+                    tripwireLine.style.borderTopColor = '#ef4444';
+                    tripwireLine.querySelector('div').style.borderColor = '#ef4444';
+                    tripwireLine.querySelector('div').style.color = '#ef4444';
+                } else {
+                    statPercent.innerText = '0%';
+                    statStatus.innerText = 'WAITING';
+                    statStatus.style.color = '#fff';
+                    
+                    targetEl.style.background = '#2c2d3a';
+                    targetEl.style.boxShadow = 'none';
+                    targetEl.innerHTML = '<i class="fa-solid fa-arrow-pointer" style="font-size: 40px; margin-bottom: 15px; color: #fff;"></i><span style="font-weight: bold; font-size: 18px; color: #fff;">TARGET ELEMENT</span>';
+                    
+                    tripwireLine.style.borderTopColor = '#fca5a5';
+                    tripwireLine.querySelector('div').style.borderColor = '#fca5a5';
+                    tripwireLine.querySelector('div').style.color = '#fca5a5';
+                }
+            }
+
+            scrollArea.addEventListener('scroll', checkIntersection);
+            slider.addEventListener('input', (e) => {
+                sliderVal.innerText = parseFloat(e.target.value).toFixed(2);
+                checkIntersection();
+            });
+            
+            // Bind to global to force update when slide changes
+            window.checkTripwire = checkIntersection;
+        }
+
+        // --- 5. INITIALIZATION & RESIZE BINDINGS ---
+        window.addEventListener('load', () => {
+            initThreeJS();
+            initTripwireWidget();
+        });
+
+        // Ensure widgets resize properly when window resizes or slide changes
+        window.addEventListener('resize', resizeThreeCanvas);
+        document.addEventListener('slideChanged', () => {
+            resizeThreeCanvas();
+            if (window.checkTripwire) window.checkTripwire();
+        });
+
+    </script>
+</body>
+</html>
